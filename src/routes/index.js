@@ -6,6 +6,8 @@ import adminRoute from './admin.route';
 import bookRoute from './book.route';
 import cartRoute from './cart.route';
 import wishlistRoute from './wishlist.route';
+import orderRoute from './order.route';
+import customerRoute from './customer.route';
 /**
  * Function contains Application routes
  *
@@ -20,6 +22,8 @@ const routes = () => {
   router.use('/book', bookRoute);
   router.use('/cart', cartRoute);
   router.use('/wishlist', wishlistRoute);
+  router.use('/order', orderRoute);
+  router.use('/customer', customerRoute);
 
   return router;
 };

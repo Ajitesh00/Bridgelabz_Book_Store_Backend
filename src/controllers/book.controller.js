@@ -6,13 +6,15 @@ export const getAllBooks = async (req, res, next) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
+    const sortBy = req.query.sortBy || 'relevance';
+    const search = req.query.search || '';
 
-    const data = await BookService.getAllBooks(page, limit);
+    const data = await BookService.getAllBooks(page, limit, sortBy, search);
 
     res.status(HttpStatus.OK).json({
       code: HttpStatus.OK,
       data,
-      message: 'Books fetched successfully with pagination'
+      message: 'Books fetched successfully with pagination, sort and search'
     });
   } catch (error) {
     next(error);

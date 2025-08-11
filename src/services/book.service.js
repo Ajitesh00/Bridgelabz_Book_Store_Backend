@@ -3,9 +3,18 @@ const Book = require('../models/book')(sequelize, DataTypes);
 import { Op } from 'sequelize';
 
 // Get all books
-export const getAllBooks = async (page, limit, sortBy) => {
+export const getAllBooks = async (page, limit, sortBy, search) => {
   try {
     const offset = (page - 1) * limit;
+
+    const whereClause = search
+    ? {
+        [Op.or]: [
+          { bookName: { [Op.like]: `%${search}%` } },
+          { author: { [Op.like]: `%${search}%` } }
+        ]
+      }
+    : {};
 
     let order = [];
     
@@ -24,6 +33,7 @@ export const getAllBooks = async (page, limit, sortBy) => {
     }
 
     const { count, rows } = await Book.findAndCountAll({
+      where: whereClause,
       offset,
       limit,
       order
@@ -165,42 +175,6 @@ export const searchBooks = async (searchQuery) => {
     return {
       code: error.code || 500,
       message: error.message || 'Failed to search books',
-      data: []
-    };
-  }
-};
-
-export const sortBooks = async (sortBy) => {
-  try {
-    let orderClause = [];
-
-    switch (sortBy) {
-      case 'price_low_to_high':
-        orderClause.push(['price', 'ASC']);
-        break;
-      case 'price_high_to_low':
-        orderClause.push(['price', 'DESC']);
-        break;
-      case 'newest_arrivals':
-        orderClause.push(['createdAt', 'DESC']);
-        break;
-      // relevance = no specific order
-    }
-
-    const books = await Book.findAll({
-      order: orderClause
-    });
-
-    return {
-      sortBy,
-      count: books.length,
-      results: books
-    };
-  } catch (error) {
-    console.error('Error in sortBooks:', error);
-    return {
-      code: error.code || 500,
-      message: error.message || 'Failed to sort books',
       data: []
     };
   }

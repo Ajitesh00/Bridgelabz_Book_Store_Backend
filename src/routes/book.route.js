@@ -4,19 +4,14 @@ import { userAuth } from '../middlewares/auth.middleware.js';
 
 const router = express.Router();
 
-// Public (authenticated) routes
-router.get('/', userAuth, bookController.getAllBooks);
-router.post('/', userAuth, bookController.addBook);
+router.get('/', userAuth, bookController.getAllBooks); // User and Admin Route
+router.post('/', userAuth, bookController.addBook); // Admin Route
 
-// Search books by query (public)
+// Search books by query (public - user and admin)
 router.get('/search/query', userAuth, bookController.searchBooks);
 
-// Sort books by price (public)
-router.get('/sort', userAuth, bookController.sortBooks);
-
-// Admin-only routes
-router.get('/:id', userAuth, bookController.getBookById);
-router.put('/:id', userAuth, bookController.updateBook);
-router.delete('/:id', userAuth, bookController.deleteBook);
+router.get('/:id', userAuth, bookController.getBookById); // User and Admin Route
+router.put('/:id', userAuth, bookController.updateBook); // Admin Route
+router.delete('/:id', userAuth, bookController.deleteBook); // Admin Route
 
 export default router;

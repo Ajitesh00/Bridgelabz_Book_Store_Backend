@@ -1,10 +1,12 @@
 import sequelize, { DataTypes } from '../config/database.js';
+import { v4 as uuidv4 } from 'uuid';
 const User = require('../models/user')(sequelize, DataTypes);
 const Admin = require('../models/admin')(sequelize, DataTypes);
 const Cart = require('../models/cart')(sequelize, DataTypes);
 const Wishlist = require('../models/wishlist')(sequelize, DataTypes);
 const Book = require('../models/book')(sequelize, DataTypes);
 
+// Define associations
 User.associate && User.associate({ Cart, Wishlist });
 Book.associate && Book.associate({ Cart, Wishlist, Admin });
 Cart.associate && Cart.associate({ User, Book });
@@ -31,6 +33,19 @@ export const addToCart = async (role, userId, body) => {
       return { code: 404, message: 'Book not found', data: {} };
     }
 
+    // Check if the book is already in the cart for this user
+    const existingCartItem = await Cart.findOne({
+      where: { user_id: userId, book_id }
+    });
+
+    if (existingCartItem) {
+      return {
+        code: 400,
+        message: 'Book already in cart',
+        data: {}
+      };
+    }
+
     if (quantity > book.quantity) {
       return {
         code: 400,
@@ -39,10 +54,15 @@ export const addToCart = async (role, userId, body) => {
       };
     }
 
+    // Get or create cart_id for the user
+    const existingCart = await Cart.findOne({ where: { user_id: userId } });
+    const cartId = existingCart ? existingCart.cart_id : uuidv4();
+
     const price = book.discountPrice;
     const total = price * quantity;
 
     const payload = {
+      cart_id: cartId,
       book_id,
       price,
       quantity,
@@ -83,19 +103,24 @@ export const getCart = async (role, userId) => {
         },
         {
           model: Book,
-          attributes: ['bookName', 'description'],
+          attributes: ['bookName', 'description', 'bookImage', 'author', 'price', 'quantity'],
         },
       ]
     });
 
     const formattedCart = cartItems.map(item => ({
       cartItemId: item.id,
+      cartId: item.cart_id,
       userName: `${item.User.firstName} ${item.User.lastName}`,
       bookName: item.Book.bookName,
+      author: item.Book.author,
       bookDescription: item.Book.description,
       quantity: item.quantity,
-      price: item.price,
+      discountPrice: item.price,
       total: item.total,
+      bookImage: item.Book.bookImage,
+      price: item.Book.price,
+      availableQuantity: item.Book.quantity,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt
     }));
@@ -165,7 +190,6 @@ export const updateCart = async (cartItemId, role, userId, body) => {
       message: 'Cart updated successfully',
       data: cartItem
     };
-
   } catch (error) {
     console.error('Update Cart Error:', error);
     return {
